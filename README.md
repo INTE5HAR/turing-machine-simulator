@@ -6,35 +6,74 @@
   <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=20&duration=3000&pause=1000&color=F0B429&center=true&vCenter=true&width=700&lines=Define+states+and+transition+rules;Load+a+tape+and+step+through+the+computation;Unary+increment:+111+%E2%86%92+1111" alt="Typing animation" />
 </p>
 
-A [Turing machine](https://en.wikipedia.org/wiki/Turing_machine) is an abstract model of computation. It uses a tape, a read/write head, a set of states, and transition rules. This project implements one in Java.
+A [Turing machine](https://en.wikipedia.org/wiki/Turing_machine) is an abstract model of computation. It uses a tape, a read/write head, a set of states and transition rules. This project implements a deterministic, single-tape Turing machine in Java. It implements the basic operations of the model: read, write, move, change state and halt.
+
+The project has three parts:
+
+- **Engine** (`TuringMachine`): the simulator itself, with no dependency on any user interface.
+- **Program parser** (`ProgramParser`): builds a machine from a short text description.
+- **Graphical front end** (`TuringMachineApp`): a Swing window to load a program, run it step by step and watch the tape, the head and the rule that applies.
+
+![Graphical front end after three steps of the "Flip every bit" program](docs/screenshot.png)
 
 ## Features
+
+### Engine
 
 - Sparse tape with a configurable blank symbol
 - Transition rules keyed by state and read symbol
 - Transition completeness validation (`isComplete`, `validateCompleteness`, `getMissingTransitions`)
-- Halt states, fallback halt state on missing rules (`setFallbackHaltState`), and execution status tracking (`TerminationReason`, `isHalted`, `isStuck`)
-- Configurable tape modes: doubly-infinite or semi-infinite (`TapeMode.SEMI_INFINITE`, left-bounded at 0)
-- Enhanced tape inspection and snapshots: arbitrary ranges, snapshots with head position (`getTapeSnapshot(includeHead)`), annotated snapshots with head marker (`getTapeSnapshotWithHead`), and coordinate offsets
-- Single-step execution (`step`)
-- Bounded execution (`run(maxSteps)`)
-- Basic operations for direct control: `loadTape`, `readSymbol`, `writeSymbol`, `moveLeft`, `moveRight`, `stay`, `addTransition`, `addHaltState`
+- Halt states, a fallback halt state for missing rules (`setFallbackHaltState`), and status tracking (`TerminationReason`, `isHalted`, `isStuck`)
+- Two tape modes: doubly infinite, or semi-infinite with a left end at cell 0 (`TapeMode.SEMI_INFINITE`)
+- Tape inspection: arbitrary ranges, snapshots that include the head, snapshots with a head marker, and coordinate offsets
+- Single-step execution (`step`) and bounded execution (`run(maxSteps)`)
+- Direct control operations: `loadTape`, `readSymbol`, `writeSymbol`, `moveLeft`, `moveRight`, `stay`, `addTransition`, `addHaltState`
+- Read-only rule lookup (`getRule`) to show which rule applies before a step runs
+
+### Program format and parser
+
+- One rule per line, in plain text
+- Optional `start:`, `blank:` and `halt:` lines
+- Error messages that name the line with the problem (for example a duplicate rule or an unknown direction)
+
+### Graphical front end
+
+- Tape view with cell numbers and a head marker
+- Controls: Step, Back, Run/Pause, Reset, and a speed slider
+- Rulebook table that selects the rule the machine uses next
+- History table of all steps run so far
+- Program editor with a choice of tape mode
+- Text that describes the next step and the last step
+- Five built-in example programs
+- A run pauses after 10,000 steps, because a machine can run forever
 
 ## Requirements
 
-- Java 17 or later
+- Java 8 or later (the code compiles with `--release 8`)
 - `javac` and `java` on your `PATH`
+- A desktop environment to open the graphical front end (the engine and the tests run without one)
 
 ## Project structure
 
 ```text
 .
+├── docs/
+│   └── screenshot.png
 ├── src/
 │   ├── main/java/com/inte5har/tm/
-│   │   ├── Main.java            # Example program
-│   │   └── TuringMachine.java   # Core simulator
+│   │   ├── Main.java                  # Command-line example
+│   │   ├── ProgramParser.java         # Text program -> TuringMachine
+│   │   ├── TuringMachine.java         # Core simulator
+│   │   └── ui/
+│   │       ├── Explainer.java         # Text description of each step
+│   │       ├── Presets.java           # Built-in example programs
+│   │       ├── SimulationSession.java # One run, with step history and rewind
+│   │       ├── TapePanel.java         # Draws the tape and head
+│   │       └── TuringMachineApp.java  # Main window
 │   └── test/java/com/inte5har/tm/
-│       └── TuringMachineTest.java
+│       ├── TuringMachineTest.java     # Engine tests
+│       └── ui/
+│           └── SimulationSessionTest.java  # Parser, session and example tests
 ├── LICENSE
 └── README.md
 ```
@@ -43,13 +82,25 @@ A [Turing machine](https://en.wikipedia.org/wiki/Turing_machine) is an abstract 
 
 Run these commands from the repository root.
 
-Compile:
+Compile (Git Bash, macOS or Linux):
 
 ```bash
-javac -d out src/main/java/com/inte5har/tm/*.java
+javac -d out $(find src/main -name '*.java')
 ```
 
-Run the example:
+Compile (PowerShell):
+
+```powershell
+javac -d out (Get-ChildItem -Recurse src/main -Filter *.java).FullName
+```
+
+Open the graphical front end:
+
+```bash
+java -cp out com.inte5har.tm.ui.TuringMachineApp
+```
+
+Run the command-line example:
 
 ```bash
 java -cp out com.inte5har.tm.Main
@@ -65,18 +116,65 @@ Head position: 3
 Tape: 1111
 ```
 
-> **Note:** On Windows Command Prompt, the `*.java` wildcard does not expand. Use Git Bash, PowerShell, or an IDE such as VS Code.
+> **Note:** The `*.java` wildcard does not expand in Windows Command Prompt. Use PowerShell, Git Bash, or an IDE such as VS Code.
 
-## Run the tests
+## Using the graphical front end
 
-```bash
-javac -d out src/main/java/com/inte5har/tm/*.java src/test/java/com/inte5har/tm/*.java
-java -cp out com.inte5har.tm.TuringMachineTest
+1. Pick a program in the **Example** list. The program and the starting tape load automatically.
+2. Press **Step** to run one rule. Press **Run** to run steps automatically, and use the slider to set the speed.
+3. Press **Back** to undo the last step. Press **Reset** to return to the start of the tape.
+4. Edit the text in **Tape contents** and press Enter to start with a different tape. Leave it empty for a blank tape.
+5. Use the tabs on the right:
+   - **Rulebook** lists all rules. The selected row is the rule for the next step.
+   - **Edit program** holds the program text. Press **Apply program** to load your changes.
+   - **History** lists every step run so far.
+   - **How it works** gives a short description of the model.
+
+A run ends in one of three conditions:
+
+| Condition | Meaning |
+|-----------|---------|
+| Halted | The machine entered a halt state. |
+| Stuck | No rule exists for the current state and symbol. |
+| Paused at 10,000 steps | The machine did not stop within the step limit. |
+
+## Program format
+
+A program is plain text with one rule on each line:
+
+```text
+start: q0
+blank: _
+halt: halt
+
+q0 1 -> q0 1 R
+q0 _ -> halt 1 S
 ```
 
-Expected output ends with `All tests passed`.
+| Line | Meaning |
+|------|---------|
+| `start: q0` | Start state. Optional. The default is the state of the first rule. |
+| `blank: _` | Blank symbol. Optional. The default is `_`. |
+| `halt: h1 h2` | One or more halt states, separated by spaces. Required. |
+| `state read -> next write move` | A rule. In `state`, reading `read`: write `write`, move the head, and go to `next`. |
 
-## Example: unary increment
+- `move` is `L` (left), `R` (right) or `S` (stay).
+- Each symbol is one character. The character `#` starts a comment and cannot be used as a symbol.
+- The parser rejects these errors: a malformed line, a symbol longer than one character, an unknown direction, a duplicate rule for the same state and symbol, a missing halt state, and a start state that is also a halt state.
+
+## Built-in examples
+
+| Program | Input | Result | Steps |
+|---------|-------|--------|-------|
+| Flip every bit | `10110` | `01001` | 6 |
+| Add one (tally marks) | `111` | `1111` | 4 |
+| Add one (binary) | `1011` | `1100` | 8 |
+| Palindrome (a/b) | `abba` | halts in `accept` | 15 |
+| Busy Beaver (3 states) | blank tape | five `1`s, halts in `H` | 21 |
+
+Steps include the last rule that enters the halt state.
+
+### Example: unary increment
 
 The machine adds one `1` to a unary number.
 
@@ -90,7 +188,32 @@ The machine adds one `1` to a unary number.
 
 Input `111` becomes `1111`.
 
-## Usage
+## Run the tests
+
+The tests use plain Java assertions and have no external dependency. Run them from the repository root.
+
+```bash
+javac -d out $(find src -name '*.java')
+java -cp out com.inte5har.tm.TuringMachineTest
+java -cp out com.inte5har.tm.ui.SimulationSessionTest
+```
+
+PowerShell:
+
+```powershell
+javac -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
+java -cp out com.inte5har.tm.TuringMachineTest
+java -cp out com.inte5har.tm.ui.SimulationSessionTest
+```
+
+Expected output:
+
+```text
+All tests passed
+All session tests passed.
+```
+
+## Use the engine in your own code
 
 ```java
 TuringMachine machine = new TuringMachine("q0", '_');
@@ -104,22 +227,35 @@ int steps = machine.run(100);
 System.out.println(machine.getTapeSnapshot()); // 1111
 ```
 
-## Handling the Limitations
+To build a machine from text, use the parser:
 
-The simulator provides explicit options and utilities to address common Turing machine constraints:
+```java
+ProgramParser.Program program = ProgramParser.parse(text);
+TuringMachine machine = program.build(TuringMachine.TapeMode.DOUBLY_INFINITE);
+machine.loadTape("111");
+machine.run(100);
+```
 
-### 1. Missing Transition Rules and Halting
-- **Completeness check:** Use `machine.isComplete()` or `machine.validateCompleteness()` to verify that every state and symbol pair has a defined rule before running. Call `machine.getMissingTransitions()` to inspect which pairs are missing.
-- **Fallback halt state:** If no transition matches at runtime, the machine stops. To enter an explicit halt state on missing rules, configure `machine.setFallbackHaltState("reject")` (or `"halt"`). When a missing rule occurs, the machine enters that state, `isHalted()` returns `true`, and `getTerminationReason()` is `TerminationReason.HALTED`.
-- **Termination diagnostics:** Query `machine.getTerminationReason()` (`HALTED`, `MISSING_TRANSITION`, `STEP_LIMIT_REACHED`) or `machine.isStuck()` to distinguish normal completion from undefined transitions or step timeouts.
-- **Strict mode:** Enable `machine.setStrictTransitions(true)` to fail fast with an `IllegalStateException` whenever an undefined rule is encountered during execution.
+`ProgramParser.parse` throws `ProgramParser.ParseException` for a wrong program. The exception message names the line.
 
-### 2. Tape Boundaries and Snapshots
-- **Tape modes (Semi-infinite vs. Doubly-infinite):** By default, the tape is doubly-infinite (`TapeMode.DOUBLY_INFINITE`), permitting negative head positions. For standard textbook semi-infinite tapes, set `machine.setTapeMode(TapeMode.SEMI_INFINITE)` so the head cannot move left beyond cell 0.
-- **Snapshot including head:** `machine.getTapeSnapshot(true)` expands the snapshot range to include the current head position even when the head is over unwritten blank cells.
-- **Visual snapshot with head marker:** `machine.getTapeSnapshotWithHead()` encloses the symbol under the head in brackets, e.g. `111[1]`.
-- **Custom slice snapshots:** `machine.getTapeSnapshot(fromPosition, toPosition)` returns the exact slice of the tape between any two coordinates.
-- **Coordinate offsets:** Inspect written tape boundaries with `machine.getMinPosition()`, `machine.getMaxPosition()`, and `machine.getTapeOffset()`.
+## Handling limitations
+
+The engine has options for common constraints of Turing machines.
+
+### Missing transition rules and halting
+
+- **Completeness check:** Use `machine.isComplete()` or `machine.validateCompleteness()` to check that every state and symbol pair has a rule. Call `machine.getMissingTransitions()` to list the missing pairs.
+- **Fallback halt state:** By default, the machine stops when no rule matches. To enter a halt state instead, call `machine.setFallbackHaltState("reject")`. The machine then enters that state, `isHalted()` returns `true`, and `getTerminationReason()` returns `TerminationReason.HALTED`.
+- **Termination reason:** `machine.getTerminationReason()` returns `HALTED`, `MISSING_TRANSITION` or `STEP_LIMIT_REACHED`. `machine.isStuck()` tells you if a rule was missing.
+- **Strict mode:** `machine.setStrictTransitions(true)` makes the machine throw an `IllegalStateException` when it finds a missing rule.
+
+### Tape boundaries and snapshots
+
+- **Tape modes:** The default tape is doubly infinite (`TapeMode.DOUBLY_INFINITE`) and allows negative head positions. For a semi-infinite tape, call `machine.setTapeMode(TapeMode.SEMI_INFINITE)`. The head then cannot move left of cell 0.
+- **Snapshot with head:** `machine.getTapeSnapshot(true)` extends the range to include the head, even over blank cells.
+- **Snapshot with head marker:** `machine.getTapeSnapshotWithHead()` puts the symbol under the head in brackets, for example `111[1]`.
+- **Range snapshot:** `machine.getTapeSnapshot(fromPosition, toPosition)` returns the cells between two positions.
+- **Position limits:** `machine.getMinPosition()`, `machine.getMaxPosition()` and `machine.getTapeOffset()` give the limits of the written cells.
 
 ## License
 

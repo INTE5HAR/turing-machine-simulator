@@ -131,6 +131,35 @@ public class TuringMachine {
         return transitions.containsKey(new TransitionKey(state, readSymbol));
     }
 
+    public static final class RuleView {
+        private final String nextState;
+        private final char writeSymbol;
+        private final Direction direction;
+
+        private RuleView(String nextState, char writeSymbol, Direction direction) {
+            this.nextState = nextState;
+            this.writeSymbol = writeSymbol;
+            this.direction = direction;
+        }
+
+        public String getNextState() {
+            return nextState;
+        }
+
+        public char getWriteSymbol() {
+            return writeSymbol;
+        }
+
+        public Direction getDirection() {
+            return direction;
+        }
+    }
+
+    public RuleView getRule(String state, char readSymbol) {
+        TransitionRule rule = transitions.get(new TransitionKey(state, readSymbol));
+        return rule == null ? null : new RuleView(rule.nextState, rule.writeSymbol, rule.direction);
+    }
+
     public void registerState(String state) {
         knownStates.add(state);
     }
@@ -273,7 +302,6 @@ public class TuringMachine {
     }
 
     public void stay() {
-        // intentionally empty; head remains at current position
     }
 
     public boolean step() {

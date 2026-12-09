@@ -95,14 +95,13 @@ public class TuringMachineTest {
 
         machine.addTransition("q0", '_', "halt", '1', TuringMachine.Direction.STAY);
         assertTrue(machine.isComplete(), "machine should be complete once all rules are supplied");
-        machine.validateCompleteness(); // should not throw
+        machine.validateCompleteness();
     }
 
     private static void testMissingRuleHandlingAndFallback() {
-        // Test default behavior: stops without entering halt state, marks MISSING_TRANSITION
         TuringMachine machine = new TuringMachine("q0", '_');
         machine.addHaltState("halt");
-        machine.loadTape("0"); // no rule for ('q0', '0')
+        machine.loadTape("0");
 
         int steps = machine.run(10);
         assertEquals(0, steps, "should stop immediately on missing transition");
@@ -112,7 +111,6 @@ public class TuringMachineTest {
         assertEquals(TuringMachine.TerminationReason.MISSING_TRANSITION, machine.getTerminationReason(),
                 "terminationReason should be MISSING_TRANSITION");
 
-        // Test fallback halt state: enters halt state when no rule matches
         TuringMachine fallbackMachine = new TuringMachine("q0", '_');
         fallbackMachine.setFallbackHaltState("trap");
         fallbackMachine.loadTape("0");
@@ -141,7 +139,6 @@ public class TuringMachineTest {
     }
 
     private static void testTapeModesAndNegativePositions() {
-        // Doubly infinite tape (default): negative positions permitted
         TuringMachine doubly = new TuringMachine("q0", '_');
         assertEquals(TuringMachine.TapeMode.DOUBLY_INFINITE, doubly.getTapeMode(), "default mode should be DOUBLY_INFINITE");
         assertTrue(doubly.allowsNegativePositions(), "should allow negative positions in doubly infinite mode");
@@ -159,7 +156,6 @@ public class TuringMachineTest {
         assertEquals(Integer.valueOf(-2), doubly.getMinPosition(), "min position should be -2");
         assertEquals(Integer.valueOf(-1), doubly.getMaxPosition(), "max position should be -1");
 
-        // Semi infinite tape: head bounded at position 0
         TuringMachine semi = new TuringMachine("q0", '_');
         semi.setTapeMode(TuringMachine.TapeMode.SEMI_INFINITE);
         assertEquals(TuringMachine.TapeMode.SEMI_INFINITE, semi.getTapeMode(), "mode should be SEMI_INFINITE");
@@ -182,33 +178,26 @@ public class TuringMachineTest {
 
     private static void testTapeSnapshotsAndCoordinates() {
         TuringMachine machine = new TuringMachine("q0", '_');
-        machine.loadTape("11"); // positions 0 and 1
+        machine.loadTape("11");
 
-        // Default getTapeSnapshot shows range of written cells
         assertEquals("11", machine.getTapeSnapshot(), "default snapshot should show written cells");
         assertEquals(0, machine.getTapeOffset(), "offset should be 0");
 
-        // Move head beyond written cells to position 3
-        machine.moveRight(); // 1
-        machine.moveRight(); // 2
-        machine.moveRight(); // 3
+        machine.moveRight();
+        machine.moveRight();
+        machine.moveRight();
         assertEquals(3, machine.getHeadPosition(), "head should be at position 3");
 
-        // Without includeHead: shows written range "11"
         assertEquals("11", machine.getTapeSnapshot(false), "snapshot without head should show '11'");
 
-        // With includeHead: shows range from 0 to 3 ("11__")
         assertEquals("11__", machine.getTapeSnapshot(true), "snapshot with head should include unwritten head position");
         assertEquals(0, machine.getTapeOffset(true), "offset should be 0");
 
-        // Custom range snapshot
         assertEquals("1__", machine.getTapeSnapshot(1, 3), "custom range snapshot should show slice");
         assertEquals("____", machine.getTapeSnapshot(2, 5), "custom range outside written area should show blanks");
 
-        // Tape snapshot with head marker
         assertEquals("11_[_]", machine.getTapeSnapshotWithHead(), "snapshot with head should enclose head in brackets");
 
-        // Reading symbols at specific positions
         assertEquals('1', machine.readSymbolAt(0), "readSymbolAt(0) should be '1'");
         assertEquals('1', machine.readSymbolAt(1), "readSymbolAt(1) should be '1'");
         assertEquals('_', machine.readSymbolAt(2), "readSymbolAt(2) should be blank");
@@ -217,7 +206,6 @@ public class TuringMachineTest {
 
     private static void testStepLimitTerminationReason() {
         TuringMachine machine = new TuringMachine("q0", '_');
-        // Infinite loop: stays in q0 moving right writing 1
         machine.addTransition("q0", '1', "q0", '1', TuringMachine.Direction.RIGHT);
         machine.addTransition("q0", '_', "q0", '1', TuringMachine.Direction.RIGHT);
         machine.loadTape("1");
